@@ -165,7 +165,7 @@ export const JobForm: React.FC<JobFormProps> = ({ open, onClose, onSave, job }) 
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle>{job ? 'Editar Vaga' : 'Nova Vaga'}</DialogTitle>
+      <DialogTitle>{job ? 'Editar Vaga' : 'MuiFormLabel'}</DialogTitle>
       <DialogContent>
         <Stack spacing={3} sx={{ mt: 1 }}>
           {/* Informações Básicas */}

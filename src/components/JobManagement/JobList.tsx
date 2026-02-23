@@ -1,36 +1,32 @@
 import React, { useState } from 'react';
 import {
-  Card,
-  CardContent,
+  Box,
   Typography,
   Button,
+  Card,
+  CardContent,
   Chip,
-  Box,
   IconButton,
-  Menu,
-  MenuItem,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
-  Stack,
+  Alert,
+  Grid,
 } from '@mui/material';
 import {
   Add as AddIcon,
-  MoreVert as MoreVertIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Pause as PauseIcon,
-  PlayArrow as PlayIcon,
-  Close as CloseIcon,
+  Work as WorkIcon,
 } from '@mui/icons-material';
 import { Job } from '../../types';
 import { JobForm } from './JobForm';
 
 interface JobListProps {
   jobs: Job[];
-  onCreateJob: (job: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  onUpdateJob: (id: string, updates: Partial<Job>) => void;
+  onCreateJob: (jobData: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  onUpdateJob: (id: string, jobData: Partial<Job>) => void;
   onDeleteJob: (id: string) => void;
 }
 
@@ -41,89 +37,90 @@ export const JobList: React.FC<JobListProps> = ({
   onDeleteJob,
 }) => {
   const [formOpen, setFormOpen] = useState(false);
-  const [editingJob, setEditingJob] = useState<Job | undefined>();
-  const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
-  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [jobToDelete, setJobToDelete] = useState<Job | null>(null);
 
-  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, job: Job) => {
-    setMenuAnchor(event.currentTarget);
-    setSelectedJob(job);
+  const handleCreateJob = (jobData: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>) => {
+    onCreateJob(jobData);
+    setFormOpen(false);
   };
 
-  const handleMenuClose = () => {
-    setMenuAnchor(null);
-    setSelectedJob(null);
-  };
-
-  const handleEdit = () => {
-    if (selectedJob) {
-      setEditingJob(selectedJob);
-      setFormOpen(true);
+  const handleUpdateJob = (jobData: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>) => {
+    if (editingJob) {
+      onUpdateJob(editingJob.id, jobData);
+      setEditingJob(null);
+      setFormOpen(false);
     }
-    handleMenuClose();
   };
 
-  const handleDelete = () => {
+  const handleEditClick = (job: Job) => {
+    setEditingJob(job);
+    setFormOpen(true);
+  };
+
+  const handleDeleteClick = (job: Job) => {
+    setJobToDelete(job);
     setDeleteDialogOpen(true);
-    handleMenuClose();
   };
 
   const confirmDelete = () => {
-    if (selectedJob) {
-      onDeleteJob(selectedJob.id);
+    if (jobToDelete) {
+      console.log('Excluindo vaga:', jobToDelete.id); // Debug
+      onDeleteJob(jobToDelete.id);
+      setJobToDelete(null);
+      setDeleteDialogOpen(false);
     }
+  };
+
+  const cancelDelete = () => {
+    setJobToDelete(null);
     setDeleteDialogOpen(false);
-    setSelectedJob(null);
   };
 
-  const handleStatusChange = (status: Job['status']) => {
-    if (selectedJob) {
-      onUpdateJob(selectedJob.id, { status });
-    }
-    handleMenuClose();
-  };
-
-  const handleFormSave = (jobData: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>) => {
-    if (editingJob) {
-      onUpdateJob(editingJob.id, jobData);
-    } else {
-      onCreateJob(jobData);
-    }
+  const handleCloseForm = () => {
     setFormOpen(false);
-    setEditingJob(undefined);
+    setEditingJob(null);
   };
 
-  const handleFormClose = () => {
-    setFormOpen(false);
-    setEditingJob(undefined);
-  };
-
-  const getStatusColor = (status: Job['status']) => {
+  const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'success';
-      case 'paused': return 'warning';
-      case 'closed': return 'error';
-      default: return 'default';
+      case 'active':
+        return 'success';
+      case 'paused':
+        return 'warning';
+      case 'closed':
+        return 'error';
+      default:
+        return 'default';
     }
   };
 
-  const getStatusLabel = (status: Job['status']) => {
+  const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'active': return 'Ativa';
-      case 'paused': return 'Pausada';
-      case 'closed': return 'Fechada';
-      default: return status;
+      case 'active':
+        return 'Ativa';
+      case 'paused':
+        return 'Pausada';
+      case 'closed':
+        return 'Fechada';
+      default:
+        return status;
     }
   };
 
-  const getLevelColor = (level: Job['level']) => {
+  const getLevelLabel = (level: string) => {
     switch (level) {
-      case 'junior': return 'info';
-      case 'pleno': return 'primary';
-      case 'senior': return 'secondary';
-      case 'especialista': return 'error';
-      default: return 'default';
+      case 'junior':
+        return 'Júnior';
+      case 'pleno':
+        return 'Pleno';
+      case 'senior':
+        return 'Sênior';
+      case 'especialista':
+        return 'Especialista';
+      default:
+        return level;
     }
   };
 
@@ -131,14 +128,18 @@ export const JobList: React.FC<JobListProps> = ({
     <Box>
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" component="h1">
+        <Typography variant="h4" component="h1" sx={{ color: '#000000', fontWeight: 'bold' }}>
           🎯 Gestão de Vagas
         </Typography>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           onClick={() => setFormOpen(true)}
-          size="large"
+          sx={{
+            bgcolor: '#1976d2',
+            color: '#ffffff',
+            '&:hover': { bgcolor: '#1565c0' }
+          }}
         >
           Nova Vaga
         </Button>
@@ -146,168 +147,149 @@ export const JobList: React.FC<JobListProps> = ({
 
       {/* Lista de vagas */}
       {jobs.length === 0 ? (
-        <Card sx={{ textAlign: 'center', py: 6 }}>
-          <CardContent>
-            <Typography variant="h6" color="text.secondary" gutterBottom>
+        <Card sx={{ bgcolor: '#ffffff', border: '1px solid #e0e0e0' }}>
+          <CardContent sx={{ textAlign: 'center', py: 6 }}>
+            <WorkIcon sx={{ fontSize: 64, color: '#bdbdbd', mb: 2 }} />
+            <Typography variant="h6" sx={{ color: '#757575', mb: 2 }}>
               Nenhuma vaga cadastrada
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            <Typography variant="body2" sx={{ color: '#757575', mb: 3 }}>
               Crie sua primeira vaga para começar a analisar candidatos
             </Typography>
             <Button
               variant="contained"
               startIcon={<AddIcon />}
               onClick={() => setFormOpen(true)}
+              sx={{
+                bgcolor: '#1976d2',
+                color: '#ffffff',
+                '&:hover': { bgcolor: '#1565c0' }
+              }}
             >
               Criar Primeira Vaga
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Grid container spacing={3}>
           {jobs.map((job) => (
-            <Card key={job.id} sx={{ width: '100%' }}>
-              <CardContent>
-                {/* Header do card */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                  <Box sx={{ flex: 1 }}>
-                    <Typography variant="h6" component="h2" gutterBottom>
-                      {job.title}
+            <Grid size={{ xs: 12, sm: 6, lg: 4 }} key={job.id}>
+              <Card sx={{ 
+                bgcolor: '#ffffff', 
+                border: '1px solid #e0e0e0',
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column'
+              }}>
+                <CardContent sx={{ flexGrow: 1 }}>
+                  {/* Header do card */}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                    <Box sx={{ flexGrow: 1 }}>
+                      <Typography variant="h6" sx={{ color: '#000000', fontWeight: 'bold', mb: 1 }}>
+                        {job.title}
+                      </Typography>
+                      <Typography variant="body2" sx={{ color: '#757575' }}>
+                        {job.department}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <IconButton 
+                        size="small" 
+                        onClick={() => handleEditClick(job)}
+                        sx={{ color: '#1976d2' }}
+                      >
+                        <EditIcon />
+                      </IconButton>
+                      <IconButton 
+                        size="small" 
+                        onClick={() => handleDeleteClick(job)}
+                        sx={{ color: '#d32f2f' }}
+                      >
+                        <DeleteIcon />
+                      </IconButton>
+                    </Box>
+                  </Box>
+
+                  {/* Status e nível */}
+                  <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+                    <Chip
+                      label={getStatusLabel(job.status)}
+                      color={getStatusColor(job.status) as any}
+                      size="small"
+                    />
+                    <Chip
+                      label={getLevelLabel(job.level)}
+                      color="primary"
+                      variant="outlined"
+                      size="small"
+                    />
+                  </Box>
+
+                  {/* Descrição */}
+                  <Typography variant="body2" sx={{ color: '#424242', mb: 2 }}>
+                    {job.description}
+                  </Typography>
+
+                  {/* Habilidades */}
+                  <Box sx={{ mb: 2 }}>
+                    <Typography variant="caption" sx={{ color: '#757575', display: 'block', mb: 1 }}>
+                      Habilidades obrigatórias: {job.requiredSkills.length}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {job.department}
+                    <Typography variant="caption" sx={{ color: '#757575', display: 'block' }}>
+                      Habilidades desejáveis: {job.desiredSkills.length}
                     </Typography>
                   </Box>
-                  <IconButton
-                    size="small"
-                    onClick={(e) => handleMenuOpen(e, job)}
-                  >
-                    <MoreVertIcon />
-                  </IconButton>
-                </Box>
 
-                {/* Status e nível */}
-                <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
-                  <Chip
-                    label={getStatusLabel(job.status)}
-                    color={getStatusColor(job.status)}
-                    size="small"
-                  />
-                  <Chip
-                    label={job.level.charAt(0).toUpperCase() + job.level.slice(1)}
-                    color={getLevelColor(job.level)}
-                    variant="outlined"
-                    size="small"
-                  />
-                </Box>
-
-                {/* Descrição */}
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  {job.description.length > 100
-                    ? `${job.description.substring(0, 100)}...`
-                    : job.description
-                  }
-                </Typography>
-
-                {/* Skills obrigatórias */}
-                <Typography variant="subtitle2" gutterBottom>
-                  Habilidades Obrigatórias ({job.requiredSkills.length}):
-                </Typography>
-                <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 2 }}>
-                  {job.requiredSkills.slice(0, 5).map((skill, index) => (
-                    <Chip
-                      key={index}
-                      label={skill.name}
-                      size="small"
-                      variant="outlined"
-                      color="primary"
-                    />
-                  ))}
-                  {job.requiredSkills.length > 5 && (
-                    <Chip
-                      label={`+${job.requiredSkills.length - 5}`}
-                      size="small"
-                      variant="outlined"
-                    />
-                  )}
-                </Box>
-
-                {/* Perguntas */}
-                <Typography variant="body2" color="text.secondary">
-                  📝 {job.questions.length} pergunta(s) personalizada(s)
-                </Typography>
-
-                {/* Data de criação */}
-                <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>
-                  Criada em: {job.createdAt.toLocaleDateString('pt-BR')}
-                </Typography>
-              </CardContent>
-            </Card>
+                  {/* Data de criação */}
+                  <Typography variant="caption" sx={{ color: '#9e9e9e' }}>
+                    Criada em: {job.createdAt.toLocaleDateString('pt-BR')}
+                  </Typography>
+                </CardContent>
+              </Card>
+            </Grid>
           ))}
-        </Box>
+        </Grid>
       )}
 
-      {/* Menu de ações */}
-      <Menu
-        anchorEl={menuAnchor}
-        open={Boolean(menuAnchor)}
-        onClose={handleMenuClose}
-      >
-        <MenuItem onClick={handleEdit}>
-          <EditIcon sx={{ mr: 1 }} />
-          Editar
-        </MenuItem>
-        
-        {selectedJob?.status === 'active' && (
-          <MenuItem onClick={() => handleStatusChange('paused')}>
-            <PauseIcon sx={{ mr: 1 }} />
-            Pausar
-          </MenuItem>
-        )}
-        
-        {selectedJob?.status === 'paused' && (
-          <MenuItem onClick={() => handleStatusChange('active')}>
-            <PlayIcon sx={{ mr: 1 }} />
-            Ativar
-          </MenuItem>
-        )}
-        
-        {selectedJob?.status !== 'closed' && (
-          <MenuItem onClick={() => handleStatusChange('closed')}>
-            <CloseIcon sx={{ mr: 1 }} />
-            Fechar
-          </MenuItem>
-        )}
-        
-        <MenuItem onClick={handleDelete} sx={{ color: 'error.main' }}>
-          <DeleteIcon sx={{ mr: 1 }} />
-          Excluir
-        </MenuItem>
-      </Menu>
-
       {/* Dialog de confirmação de exclusão */}
-      <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-        <DialogTitle>Confirmar Exclusão</DialogTitle>
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={cancelDelete}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ color: '#000000' }}>
+          Confirmar Exclusão
+        </DialogTitle>
         <DialogContent>
-          <Typography>
-            Tem certeza que deseja excluir a vaga "{selectedJob?.title}"?
-            Esta ação não pode ser desfeita.
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            Esta ação não pode ser desfeita!
+          </Alert>
+          <Typography sx={{ color: '#000000' }}>
+            Tem certeza que deseja excluir a vaga <strong>"{jobToDelete?.title}"</strong>?
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteDialogOpen(false)}>Cancelar</Button>
-          <Button onClick={confirmDelete} color="error" variant="contained">
+          <Button onClick={cancelDelete}>
+            Cancelar
+          </Button>
+          <Button 
+            onClick={confirmDelete} 
+            color="error" 
+            variant="contained"
+            startIcon={<DeleteIcon />}
+          >
             Excluir
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Formulário de vaga */}
+      {/* Dialog do formulário */}
       <JobForm
         open={formOpen}
-        onClose={handleFormClose}
-        onSave={handleFormSave}
-        job={editingJob}
+        onClose={handleCloseForm}
+        onSave={editingJob ? handleUpdateJob : handleCreateJob}
+        job={editingJob || undefined}
       />
     </Box>
   );
