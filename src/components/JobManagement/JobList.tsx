@@ -244,6 +244,21 @@ export const JobList: React.FC<JobListProps> = ({
                   <Typography variant="caption" sx={{ color: '#9e9e9e' }}>
                     Criada em: {job.createdAt.toLocaleDateString('pt-BR')}
                   </Typography>
+
+                  {/* Perguntas geradas */}
+                  <Box sx={{ mb: 2, p: 2, bgcolor: '#f5f5f5', borderRadius: 1 }}>
+                    <Typography variant="caption" sx={{ color: '#757575', display: 'block', mb: 1, fontWeight: 'bold' }}>
+                      📋 Perguntas Automáticas:
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#1976d2', display: 'block' }}>
+                      {job.questions.length} perguntas geradas automaticamente
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#757575', display: 'block' }}>
+                      Técnicas: {job.questions.filter(q => q.category === 'technical').length} | 
+                      Comportamentais: {job.questions.filter(q => q.category === 'behavioral').length} | 
+                      Culturais: {job.questions.filter(q => q.category === 'cultural').length}
+                    </Typography>
+                  </Box>
                 </CardContent>
               </Card>
             </Grid>
