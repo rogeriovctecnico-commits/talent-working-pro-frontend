@@ -194,99 +194,195 @@ export const questionBank: QuestionTemplate[] = [
   },
 ];
 
-export const generateQuestionsForJob = (job: any): any[] => {
-  const questions: any[] = [];
-  
-  // 1. Perguntas baseadas em habilidades obrigatórias
-  job.requiredSkills.forEach((skill: any) => {
-    const skillQuestions = questionBank.filter(q => 
-      q.skill === skill.name && 
-      (q.level === job.level || q.level === 'junior') // Incluir perguntas do nível ou básicas
-    );
-    
-    skillQuestions.forEach(template => {
-      questions.push({
-        id: `${template.id}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-        text: template.text,
-        type: template.type,
-        category: template.category,
-        weight: template.weight * skill.weight, // Multiplicar pelo peso da skill
-        options: template.options,
-        required: skill.mandatory,
-      });
+export const generateQuestionsForJob = (
+  job: {
+    title: string;
+    level: string;
+    description: string;
+    requiredSkills: Array<{
+      name: string;
+      level: string;
+      mandatory: boolean;
+      weight: number;
+    }>;
+    desiredSkills: Array<{
+      name: string;
+      level: string;
+      mandatory: boolean;
+      weight: number;
+    }>;
+    weights: {
+      technical: number;
+      behavioral: number;
+      cultural: number;
+      experience: number;
+    };
+  }
+): import('../types').Question[] => {
+  const questions: import('../types').Question[] = [];
+  const usedIds = new Set<string>();
+  const usedTexts = new Set<string>();
+
+  const normalize = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+
+  const addQuestion = (
+    text: string,
+    category: import('../types').Question['category'],
+    weight: number,
+    type: import('../types').Question['type'] = 'text',
+    options?: string[],
+    idBase = 'auto'
+  ) => {
+    const normalizedText = normalize(text);
+
+    if (!text.trim() || usedTexts.has(normalizedText)) return;
+
+    usedTexts.add(normalizedText);
+
+    const id = `${idBase}_${questions.length + 1}`;
+    usedIds.add(id);
+
+    questions.push({
+      id,
+      text,
+      type,
+      category,
+      weight: Math.max(1, Math.round(weight)),
+      options,
     });
+  };
+
+  // 1. Perguntas técnicas diretamente relacionadas às habilidades.
+  const allSkills = [
+    ...job.requiredSkills.map(skill => ({ ...skill, mandatory: true })),
+    ...job.desiredSkills.map(skill => ({ ...skill, mandatory: false })),
+  ];
+
+  const processedSkills = new Set<string>();
+
+  allSkills.forEach(skill => {
+    const skillName = skill.name.trim();
+    const normalizedSkill = normalize(skillName);
+
+    if (!normalizedSkill || processedSkills.has(normalizedSkill)) return;
+    processedSkills.add(normalizedSkill);
+
+    const matchingTemplates = questionBank.filter(template =>
+      template.category === 'technical' &&
+      template.skill &&
+      normalize(template.skill) === normalizedSkill
+    );
+
+    const compatibleTemplates = matchingTemplates.filter(template =>
+      template.level === job.level || template.level === 'junior'
+    );
+
+    const selectedTemplate =
+      compatibleTemplates[0] || matchingTemplates[0];
+
+    const skillWeight =
+      skill.weight * (skill.mandatory ? 1 : 0.5);
+
+    if (selectedTemplate) {
+      addQuestion(
+        selectedTemplate.text,
+        'technical',
+        selectedTemplate.weight * skillWeight,
+        selectedTemplate.type,
+        selectedTemplate.options,
+        `auto_skill_${normalizedSkill}`
+      );
+    } else {
+      const levelDescription = skill.level || 'não especificado';
+
+      addQuestion(
+        `Explique como você utiliza ${skillName} em projetos profissionais. Apresente um exemplo prático, os principais desafios enfrentados e como você resolveu esses desafios. Qual é seu nível de domínio em ${skillName} (${levelDescription})?`,
+        'technical',
+        3 * skillWeight,
+        'text',
+        undefined,
+        `auto_skill_${normalizedSkill}`
+      );
+    }
   });
 
-  // 2. Perguntas baseadas em habilidades desejáveis
-  job.desiredSkills.forEach((skill: any) => {
-    const skillQuestions = questionBank.filter(q => 
-      q.skill === skill.name && 
-      (q.level === job.level || q.level === 'junior')
+  // 2. Perguntas situacionais extraídas da descrição da vaga.
+  const descriptionSentences = (job.description || '')
+    .replace(/\r/g, '\n')
+    .split(/[\n.!?;]+/)
+    .map(sentence => sentence.replace(/^[-•*\s]+/, '').trim())
+    .filter(sentence => sentence.length >= 35)
+    .filter(sentence => !/^(requisitos|desej[aá]vel|obrigat[oó]rio|responsabilidades)\s*:?\s*$/i.test(sentence));
+
+  const selectedResponsibilities = descriptionSentences.slice(0, 2);
+
+  selectedResponsibilities.forEach((responsibility, index) => {
+    addQuestion(
+      `Considerando esta exigência da vaga de ${job.title}: "${responsibility}". Descreva como você executaria essa atividade na prática, quais etapas seguiria e como avaliaria a qualidade do resultado.`,
+      'technical',
+      3,
+      'text',
+      undefined,
+      `auto_responsibility_${index + 1}`
     );
-    
-    skillQuestions.forEach(template => {
-      questions.push({
-        id: `${template.id}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-        text: template.text,
-        type: template.type,
-        category: template.category,
-        weight: template.weight * skill.weight * 0.5, // Peso menor para skills desejáveis
-        options: template.options,
-        required: false,
-      });
-    });
   });
 
-  // 3. Perguntas comportamentais baseadas no nível
-  const behavioralQuestions = questionBank.filter(q => 
-    q.category === 'behavioral' && 
-    (q.level === job.level || q.level === 'junior')
+  // 3. Perguntas comportamentais adequadas ao nível da vaga.
+  const behavioralTemplates = questionBank.filter(template =>
+    template.category === 'behavioral' &&
+    (template.level === job.level || template.level === 'junior')
   );
-  
-  // Pegar 3-4 perguntas comportamentais
-  behavioralQuestions.slice(0, 4).forEach(template => {
-    questions.push({
-      id: `${template.id}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-      text: template.text,
-      type: template.type,
-      category: template.category,
-      weight: template.weight * (job.weights.behavioral / 10), // Ajustar pelo peso comportamental
-      options: template.options,
-      required: true,
-    });
+
+  const behavioralLimit = job.level === 'junior' ? 2 : 3;
+
+  behavioralTemplates.slice(0, behavioralLimit).forEach(template => {
+    addQuestion(
+      template.text,
+      'behavioral',
+      template.weight * (job.weights.behavioral / 30),
+      template.type,
+      template.options,
+      `auto_behavioral_${template.id}`
+    );
   });
 
-  // 4. Perguntas culturais
-  const culturalQuestions = questionBank.filter(q => q.category === 'cultural');
-  
-  // Pegar 2-3 perguntas culturais
-  culturalQuestions.slice(0, 3).forEach(template => {
-    questions.push({
-      id: `${template.id}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-      text: template.text,
-      type: template.type,
-      category: template.category,
-      weight: template.weight * (job.weights.cultural / 10),
-      options: template.options,
-      required: false,
-    });
-  });
+  // 4. Uma pergunta sobre experiência profissional.
+  const experienceTemplate = questionBank.find(template =>
+    template.category === 'experience' &&
+    (template.level === job.level || template.level === 'junior')
+  );
 
-  // 5. Perguntas de experiência
-  const experienceQuestions = questionBank.filter(q => q.category === 'experience');
-  
-  // Pegar 2 perguntas de experiência
-  experienceQuestions.slice(0, 2).forEach(template => {
-    questions.push({
-      id: `${template.id}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-      text: template.text,
-      type: template.type,
-      category: template.category,
-      weight: template.weight * (job.weights.experience / 10),
-      options: template.options,
-      required: true,
-    });
-  });
+  if (experienceTemplate) {
+    addQuestion(
+      experienceTemplate.text,
+      'experience',
+      experienceTemplate.weight * (job.weights.experience / 10),
+      experienceTemplate.type,
+      experienceTemplate.options,
+      `auto_experience_${experienceTemplate.id}`
+    );
+  }
+
+  // 5. Uma pergunta cultural complementar.
+  const culturalTemplate = questionBank.find(template =>
+    template.category === 'cultural'
+  );
+
+  if (culturalTemplate) {
+    addQuestion(
+      culturalTemplate.text,
+      'cultural',
+      culturalTemplate.weight * (job.weights.cultural / 20),
+      culturalTemplate.type,
+      culturalTemplate.options,
+      `auto_cultural_${culturalTemplate.id}`
+    );
+  }
 
   return questions;
 };

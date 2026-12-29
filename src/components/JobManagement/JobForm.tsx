@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { Job, Skill, Question } from '../../types';
+import { generateQuestionsForJob } from '../../data/questionBank';
 
 interface JobFormProps {
   open: boolean;
@@ -45,6 +46,42 @@ export const JobForm: React.FC<JobFormProps> = ({ open, onClose, onSave, job }) 
     status: job?.status || 'active' as const,
   });
 
+  useEffect(() => {
+    if (!open) return;
+
+    setFormData({
+      title: job?.title || '',
+      department: job?.department || '',
+      level: job?.level || 'pleno',
+      description: job?.description || '',
+      requiredSkills: job?.requiredSkills || [],
+      desiredSkills: job?.desiredSkills || [],
+      questions: job?.questions || [],
+      weights: job?.weights || {
+        technical: 40,
+        behavioral: 30,
+        cultural: 20,
+        experience: 10,
+      },
+      status: job?.status || 'active',
+    });
+
+    setNewSkill({
+      name: '',
+      level: 'intermediário',
+      mandatory: true,
+      weight: 1,
+    });
+
+    setNewQuestion({
+      text: '',
+      type: 'multiple',
+      weight: 1,
+      category: 'technical',
+      options: [''],
+    });
+  }, [open, job]);
+
   const [newSkill, setNewSkill] = useState({ 
     name: '', 
     level: 'intermediário' as const, 
@@ -59,6 +96,26 @@ export const JobForm: React.FC<JobFormProps> = ({ open, onClose, onSave, job }) 
     category: 'technical' as const,
     options: ['']
   });
+
+  const generateJobQuestions = () => {
+    const generatedQuestions = generateQuestionsForJob({
+      title: formData.title,
+      level: formData.level,
+      description: formData.description,
+      requiredSkills: formData.requiredSkills,
+      desiredSkills: formData.desiredSkills,
+      weights: formData.weights,
+    });
+
+    const manualQuestions = formData.questions.filter(
+      question => !question.id.includes('_')
+    );
+
+    setFormData(prev => ({
+      ...prev,
+      questions: [...manualQuestions, ...generatedQuestions],
+    }));
+  };
 
   const handleSave = () => {
     // Validar se a soma dos pesos é 100%
@@ -165,7 +222,7 @@ export const JobForm: React.FC<JobFormProps> = ({ open, onClose, onSave, job }) 
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle>{job ? 'Editar Vaga' : 'MuiFormLabel'}</DialogTitle>
+      <DialogTitle>{job ? 'Editar Vaga' : 'Nova Vaga'}</DialogTitle>
       <DialogContent>
         <Stack spacing={3} sx={{ mt: 1 }}>
           {/* Informações Básicas */}
@@ -374,6 +431,56 @@ export const JobForm: React.FC<JobFormProps> = ({ open, onClose, onSave, job }) 
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
               Total: {Object.values(formData.weights).reduce((sum, weight) => sum + weight, 0)}%
             </Typography>
+          </Box>
+
+          <Divider />
+
+          {/* Geração automática e prévia das perguntas */}
+          <Box sx={{ p: 2, border: '1px solid', borderColor: 'primary.light', borderRadius: 2 }}>
+            <Typography variant="h6" gutterBottom color="primary">
+              Geração automática de perguntas
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              As perguntas são elaboradas com base no título, nível, descrição,
+              habilidades e pesos definidos para a vaga. Você pode revisar a
+              prévia antes de salvar.
+            </Typography>
+            <Button
+              variant="contained"
+              onClick={generateJobQuestions}
+              disabled={!formData.title.trim()}
+            >
+              Gerar / atualizar perguntas automáticas
+            </Button>
+
+            {formData.questions.some(question => question.id.includes('_')) && (
+              <Box sx={{ mt: 2 }}>
+                <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                  Prévia das perguntas automáticas (
+                  {formData.questions.filter(question => question.id.includes('_')).length})
+                </Typography>
+                {formData.questions
+                  .filter(question => question.id.includes('_'))
+                  .map((question, index) => (
+                    <Box
+                      key={question.id}
+                      sx={{ mb: 1.5, p: 1.5, bgcolor: 'grey.50', borderRadius: 1 }}
+                    >
+                      <Typography variant="body2" fontWeight="bold">
+                        {index + 1}. {question.text}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Categoria: {question.category} | Tipo: {question.type} | Peso: {question.weight}
+                      </Typography>
+                      {question.options && (
+                        <Typography variant="caption" display="block" color="text.secondary">
+                          Opções: {question.options.join(', ')}
+                        </Typography>
+                      )}
+                    </Box>
+                  ))}
+              </Box>
+            )}
           </Box>
 
           <Divider />

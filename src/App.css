@@ -36,3 +36,161 @@
     transform: rotate(360deg);
   }
 }
+
+/* Ações de status das vagas */
+.job-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.job-status-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.job-status-button--pause {
+  color: #ed6c02;
+  border-color: #ed6c02;
+}
+
+.job-status-button--pause:hover {
+  color: #fff;
+  background-color: #ed6c02;
+}
+
+.job-status-button--activate {
+  color: #2e7d32;
+  border-color: #2e7d32;
+}
+
+.job-status-button--activate:hover {
+  color: #fff;
+  background-color: #2e7d32;
+}
+
+@media (max-width: 600px) {
+  .job-status-actions {
+    flex-wrap: wrap;
+  }
+}
+
+
+/* Botão de pausa e reativação em destaque */
+.job-status-button {
+  min-height: 42px;
+  padding: 9px 20px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+
+/* Cabeçalho de ações da Gestão de Vagas */
+.jobs-main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.jobs-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.jobs-header-select {
+  min-width: 230px;
+  max-width: 320px;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid #b0bec5;
+  border-radius: 8px;
+  background: #fff;
+  color: #263238;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jobs-header-status-button {
+  min-width: 170px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.jobs-header-status-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+}
+
+.jobs-header-status-button--pause {
+  background: #ed6c02;
+}
+
+.jobs-header-status-button--pause:hover:not(:disabled) {
+  background: #d45f00;
+}
+
+.jobs-header-status-button--activate {
+  background: #2e7d32;
+}
+
+.jobs-header-status-button--activate:hover:not(:disabled) {
+  background: #1b5e20;
+}
+
+.jobs-header-status-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .jobs-main-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .jobs-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .jobs-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .jobs-header-select,
+  .jobs-header-status-button,
+  .jobs-header-actions > button {
+    width: 100%;
+    max-width: none;
+  }
+}

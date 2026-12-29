@@ -10,8 +10,6 @@ import {
   MenuItem,
   Avatar,
   Divider,
-  Switch,
-  FormControlLabel,
 } from '@mui/material';
 import {
   Work as WorkIcon,
@@ -29,6 +27,9 @@ interface NavigationProps {
   onViewChange: (view: 'jobs' | 'analysis' | 'dashboard') => void;
   darkMode: boolean;
   onDarkModeToggle: () => void;
+  onLogout: () => void;
+  isPlatformAdmin?: boolean;
+  onOpenPlatformAdmin?: () => void;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
@@ -36,6 +37,9 @@ export const Navigation: React.FC<NavigationProps> = ({
   onViewChange,
   darkMode,
   onDarkModeToggle,
+  onLogout,
+  isPlatformAdmin = false,
+  onOpenPlatformAdmin,
 }) => {
   const [profileMenuAnchor, setProfileMenuAnchor] = useState<null | HTMLElement>(null);
 
@@ -98,6 +102,19 @@ export const Navigation: React.FC<NavigationProps> = ({
           ))}
         </Box>
 
+        {isPlatformAdmin && (
+          <Button
+            color="inherit"
+            onClick={onOpenPlatformAdmin}
+            sx={{
+              mr: 2,
+              border: '1px solid rgba(255,255,255,0.5)',
+            }}
+          >
+            Administração da Plataforma
+          </Button>
+        )}
+
         {/* Toggle tema */}
         <IconButton
           color="inherit"
@@ -146,7 +163,12 @@ export const Navigation: React.FC<NavigationProps> = ({
             Configurações
           </MenuItem>
           <Divider />
-          <MenuItem onClick={handleProfileMenuClose}>
+          <MenuItem
+            onClick={() => {
+              handleProfileMenuClose();
+              onLogout();
+            }}
+          >
             <LogoutIcon sx={{ mr: 1 }} />
             Sair
           </MenuItem>

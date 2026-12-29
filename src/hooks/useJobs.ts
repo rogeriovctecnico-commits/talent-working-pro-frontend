@@ -1,79 +1,189 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Job } from '../types';
 import { generateQuestionsForJob } from '../data/questionBank';
+import { api, JobDTO, JobCreateDTO, JobUpdateDTO } from '../services/api';
 
-export const useJobs = () => {
+// ─── Adapters: DTO do backend ↔ Job do frontend ───
+
+function dtoToJob(dto: JobDTO): Job {
+  return {
+    id: String(dto.id),           // int  → string
+    title: dto.title,
+    department: dto.department,
+    level: dto.level as Job['level'],
+    description: dto.description,
+    requiredSkills: dto.requiredSkills as any,
+    desiredSkills: dto.desiredSkills as any,
+    questions: dto.questions as any,
+    weights: dto.weights as any,
+    status: dto.status as Job['status'],
+    createdAt: new Date(dto.createdAt),   // string → Date
+    updatedAt: new Date(dto.updatedAt),
+  };
+}
+
+function jobCreateToDTO(
+  job: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>
+): JobCreateDTO {
+  return {
+    title: job.title,
+    department: job.department,
+    level: job.level,
+    description: job.description,
+    requiredSkills: job.requiredSkills,
+    desiredSkills: job.desiredSkills,
+    questions: job.questions.map((q) => ({
+      id: q.id,
+      text: q.text,
+      type: q.type,
+      options: q.options ?? null,
+      weight: q.weight,
+      category: q.category,
+    })),
+    weights: job.weights,
+    status: job.status,
+  };
+}
+
+function jobUpdateToDTO(updates: Partial<Job>): JobUpdateDTO {
+  const dto: JobUpdateDTO = {};
+  if (updates.title !== undefined) dto.title = updates.title;
+  if (updates.department !== undefined) dto.department = updates.department;
+  if (updates.level !== undefined) dto.level = updates.level;
+  if (updates.description !== undefined) dto.description = updates.description;
+  if (updates.requiredSkills !== undefined) dto.requiredSkills = updates.requiredSkills;
+  if (updates.desiredSkills !== undefined) dto.desiredSkills = updates.desiredSkills;
+  if (updates.questions !== undefined) {
+    dto.questions = updates.questions.map((q) => ({
+      id: q.id,
+      text: q.text,
+      type: q.type,
+      options: q.options ?? null,
+      weight: q.weight,
+      category: q.category,
+    }));
+  }
+  if (updates.weights !== undefined) dto.weights = updates.weights;
+  if (updates.status !== undefined) dto.status = updates.status;
+  return dto;
+}
+
+// ─── Hook ───
+
+export const useJobs = (enabled: boolean = false) => {
   const [jobs, setJobs] = useState<Job[]>([]);
+  const jobsRef = useRef<Job[]>([]);
 
-  const createJob = useCallback((jobData: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>) => {
-    // Gerar perguntas automaticamente baseadas na vaga
-    const autoQuestions = generateQuestionsForJob(jobData);
-    
-    const newJob: Job = {
-      ...jobData,
-      questions: [...autoQuestions, ...jobData.questions], // Combinar auto + manuais
-      id: `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+  useEffect(() => {
+    jobsRef.current = jobs;
+  }, [jobs]);
+
+  // Carrega vagas somente quando uma empresa estiver autenticada.
+  useEffect(() => {
+    if (!enabled) {
+      setJobs([]);
+      return;
+    }
+
+    let active = true;
+
+    api
+      .listJobs()
+      .then((dtos) => {
+        if (active) setJobs(dtos.map(dtoToJob));
+      })
+      .catch((err) => {
+        if (active) console.error('Falha ao carregar vagas:', err);
+      });
+
+    return () => {
+      active = false;
     };
+  }, [enabled]);
 
-    setJobs(prevJobs => {
-      console.log('Criando nova vaga com', newJob.questions.length, 'perguntas automáticas');
-      return [...prevJobs, newJob];
-    });
-  }, []);
+  const createJob = useCallback(
+    (jobData: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>) => {
+      const autoQuestions = generateQuestionsForJob(jobData);
+      const payload = jobCreateToDTO({
+        ...jobData,
+        questions: [...autoQuestions, ...jobData.questions],
+      });
+
+      api
+        .createJob(payload)
+        .then((dto) => setJobs((prev) => [...prev, dtoToJob(dto)]))
+        .catch((err) => console.error('Falha ao criar vaga:', err));
+    },
+    []
+  );
 
   const updateJob = useCallback((id: string, updates: Partial<Job>) => {
-    setJobs(prevJobs => {
-      return prevJobs.map(job => {
-        if (job.id === id) {
-          let updatedJob = { ...job, ...updates, updatedAt: new Date() };
-          
-          // Se as skills ou pesos mudaram, regenerar perguntas
-          if (updates.requiredSkills || updates.desiredSkills || updates.weights) {
-            const autoQuestions = generateQuestionsForJob(updatedJob);
-            const manualQuestions = job.questions.filter(q => !q.id.includes('_')); // Manter perguntas manuais
-            updatedJob.questions = [...autoQuestions, ...manualQuestions];
-            console.log('Regenerando perguntas para vaga atualizada:', updatedJob.questions.length);
-          }
-          
-          return updatedJob;
-        }
-        return job;
-      });
-    });
+    const job = jobsRef.current.find((j) => j.id === id);
+    if (!job) return;
+
+    const merged = { ...job, ...updates, updatedAt: new Date() };
+    let nextUpdates: Partial<Job> = { ...updates };
+
+    // Regenera perguntas se os requisitos, a descrição ou o nível mudarem
+    if (
+      updates.requiredSkills ||
+      updates.desiredSkills ||
+      updates.weights ||
+      updates.description !== undefined ||
+      updates.level !== undefined
+    ) {
+      const autoQuestions = generateQuestionsForJob(merged);
+      const manualQuestions = job.questions.filter((q) => !q.id.includes('_'));
+      merged.questions = [...autoQuestions, ...manualQuestions];
+      nextUpdates.questions = merged.questions;
+    }
+
+    api
+      .updateJob(Number(id), jobUpdateToDTO(nextUpdates))
+      .then((dto) => {
+        const updated = dtoToJob(dto);
+        setJobs((prev) => prev.map((j) => (j.id === id ? updated : j)));
+      })
+      .catch((err) => console.error('Falha ao atualizar vaga:', err));
   }, []);
 
   const deleteJob = useCallback((id: string) => {
-    setJobs(prevJobs => {
-      const newJobs = prevJobs.filter(job => job.id !== id);
-      console.log('Vaga excluída. Vagas restantes:', newJobs.length);
-      return newJobs;
-    });
+    api
+      .deleteJob(Number(id))
+      .then(() => setJobs((prev) => prev.filter((j) => j.id !== id)))
+      .catch((err) => console.error('Falha ao excluir vaga:', err));
   }, []);
 
   const regenerateQuestions = useCallback((jobId: string) => {
-    setJobs(prevJobs => {
-      return prevJobs.map(job => {
-        if (job.id === jobId) {
-          const autoQuestions = generateQuestionsForJob(job);
-          const manualQuestions = job.questions.filter(q => !q.id.includes('_'));
-          const updatedJob = {
-            ...job,
-            questions: [...autoQuestions, ...manualQuestions],
-            updatedAt: new Date(),
-          };
-          console.log('Perguntas regeneradas:', updatedJob.questions.length);
-          return updatedJob;
-        }
-        return job;
-      });
-    });
+    const job = jobsRef.current.find((j) => j.id === jobId);
+    if (!job) return;
+
+    const autoQuestions = generateQuestionsForJob(job);
+    const manualQuestions = job.questions.filter((q) => !q.id.includes('_'));
+    const newQuestions = [...autoQuestions, ...manualQuestions];
+
+    api
+      .updateJob(Number(jobId), {
+        questions: newQuestions.map((q: any) => ({
+          id: q.id,
+          text: q.text,
+          type: q.type,
+          options: q.options ?? null,
+          weight: q.weight,
+          category: q.category,
+        })),
+      })
+      .then((dto) => {
+        const updated = dtoToJob(dto);
+        setJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)));
+      })
+      .catch((err) => console.error('Falha ao regenerar perguntas:', err));
   }, []);
 
-  const getJobById = useCallback((id: string) => {
-    return jobs.find(job => job.id === id);
-  }, [jobs]);
+  const getJobById = useCallback(
+    (id: string) => jobs.find((job) => job.id === id),
+    [jobs]
+  );
 
   return {
     jobs,

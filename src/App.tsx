@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
-import { ThemeProvider, CssBaseline, Box, Container } from '@mui/material';
+import { ThemeProvider, CssBaseline, Box, Container, Button, Typography } from '@mui/material';
 import { createTheme } from '@mui/material/styles';
 import { Navigation } from './components/Common/Navigation';
 import { JobList } from './components/JobManagement/JobList';
 import { JobSelector } from './components/TalentAnalysis/JobSelector';
+import { TalentAnalysis } from './components/TalentAnalysis/TalentAnalysis';
 import { useJobs } from './hooks/useJobs';
+import { useAuth } from './contexts/AuthContext';
+import { AuthPage } from './components/Auth/AuthPage';
+import { PlatformAdmin } from './components/Admin/PlatformAdmin';
+import { Dashboard } from './components/Dashboard/Dashboard';
 
 // Tema com cores muito legíveis
 const lightTheme = createTheme({
@@ -47,14 +52,14 @@ const lightTheme = createTheme({
     MuiTypography: {
       styleOverrides: {
         root: {
-          color: '#000000 !important',
+          color: '#000000',
         },
         h4: {
-          color: '#000000 !important',
+          color: '#000000',
           fontWeight: 600,
         },
         h6: {
-          color: '#000000 !important',
+          color: '#000000',
           fontWeight: 500,
         },
       },
@@ -123,16 +128,21 @@ const darkTheme = createTheme({
 });
 
 function App() {
+  const { user, logout } = useAuth();
+  const canManageJobs =
+    user?.role === 'company_admin' || user?.role === 'recruiter';
+
   const [currentView, setCurrentView] = useState<'jobs' | 'analysis' | 'dashboard'>('jobs');
   const [darkMode, setDarkMode] = useState(false);
+  const [platformAdminView, setPlatformAdminView] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  
+
   const {
     jobs,
     createJob,
     updateJob,
     deleteJob,
-  } = useJobs();
+  } = useJobs(canManageJobs);
 
   const handleDarkModeToggle = () => {
     setDarkMode(!darkMode);
@@ -158,71 +168,67 @@ function App() {
               selectedJobId={selectedJobId}
               onJobSelect={setSelectedJobId}
             />
-            
-            {selectedJobId && (
-              <Box sx={{ 
-                mt: 3,
-                p: 4, 
-                textAlign: 'center', 
-                bgcolor: '#ffffff', 
-                borderRadius: 2,
-                border: '2px dashed #1976d2',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-              }}>
-                <h3 style={{ color: '#000000', margin: '0 0 16px 0' }}>🚧 Em Desenvolvimento</h3>
-                <p style={{ color: '#424242', margin: '0 0 16px 0' }}>
-                  Componentes de análise de candidatos serão implementados aqui:
-                </p>
-                <ul style={{ 
-                  textAlign: 'left', 
-                  display: 'inline-block', 
-                  color: '#424242',
-                  margin: 0,
-                  padding: '0 0 0 20px'
-                }}>
-                  <li>📄 Upload e análise de currículo</li>
-                  <li>❓ Questionário dinâmico</li>
-                  <li>📊 Cálculo de fit e recomendações</li>
-                  <li>📈 Relatórios detalhados</li>
-                </ul>
-              </Box>
-            )}
+            {selectedJobId && <TalentAnalysis jobId={selectedJobId} />}
           </Box>
         );
-      
+
       case 'dashboard':
-        return (
-          <Box sx={{ 
-            p: 4, 
-            textAlign: 'center', 
-            bgcolor: '#ffffff', 
-            borderRadius: 2,
-            border: '2px dashed #dc004e',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-          }}>
-            <h3 style={{ color: '#000000', margin: '0 0 16px 0' }}>📊 Dashboard</h3>
-            <p style={{ color: '#424242', margin: '0 0 16px 0' }}>
-              Métricas e relatórios gerais serão implementados aqui:
-            </p>
-            <ul style={{ 
-              textAlign: 'left', 
-              display: 'inline-block', 
-              color: '#424242',
-              margin: 0,
-              padding: '0 0 0 20px'
-            }}>
-              <li>📈 Estatísticas de vagas</li>
-              <li>👥 Análises de candidatos</li>
-              <li>🎯 Taxa de conversão</li>
-              <li>⏱️ Tempo médio de processo</li>
-            </ul>
-          </Box>
-        );
+        return <Dashboard />;
       
       default:
         return null;
     }
   };
+
+  if (!user) {
+    return (
+      <ThemeProvider theme={lightTheme}>
+        <CssBaseline />
+        <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+          <AuthPage />
+        </Box>
+      </ThemeProvider>
+    );
+  }
+
+  if (platformAdminView && user.is_platform_admin) {
+    return (
+      <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
+        <CssBaseline />
+        <PlatformAdmin
+          darkMode={darkMode}
+          onDarkModeToggle={handleDarkModeToggle}
+          onBack={() => setPlatformAdminView(false)}
+          onLogout={logout}
+        />
+      </ThemeProvider>
+    );
+  }
+
+  if (user.role === 'candidate') {
+    return (
+      <ThemeProvider theme={lightTheme}>
+        <CssBaseline />
+        <Container maxWidth="md" sx={{ py: 8 }}>
+          <Box sx={{ textAlign: 'center' }}>
+            <Typography variant="h4" fontWeight={700} gutterBottom>
+              Área do Candidato
+            </Typography>
+            <Typography color="text.secondary" sx={{ mb: 2 }}>
+              Bem-vindo(a), {user.email}.
+            </Typography>
+            <Typography color="text.secondary" sx={{ mb: 4 }}>
+              Sua área de consulta de vagas e acompanhamento de candidaturas
+              será disponibilizada nesta seção.
+            </Typography>
+            <Button variant="contained" onClick={logout}>
+              Sair
+            </Button>
+          </Box>
+        </Container>
+      </ThemeProvider>
+    );
+  }
 
   return (
     <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
@@ -233,6 +239,9 @@ function App() {
           onViewChange={setCurrentView}
           darkMode={darkMode}
           onDarkModeToggle={handleDarkModeToggle}
+          onLogout={logout}
+          isPlatformAdmin={user.is_platform_admin}
+          onOpenPlatformAdmin={() => setPlatformAdminView(true)}
         />
         
         <Container maxWidth="xl" sx={{ py: 3 }}>
