@@ -95,8 +95,21 @@ export interface AdminCompanyDTO {
   job_count: number;
 }
 
+export interface AdminPlanDTO {
+  id: number;
+  name: string;
+  code: string;
+  description: string | null;
+  monthly_price_cents: number;
+  promotional_price_cents: number | null;
+  currency: string;
+  max_jobs: number;
+  max_recruiters: number;
+}
+
 export interface AdminCompanyCreateDTO {
   companyName: string;
+  planId: number;
   cnpj?: string;
   phone?: string;
   website?: string;
@@ -223,6 +236,9 @@ export const api = {
   listAdminCompanies: () =>
     request<AdminCompanyDTO[]>("/api/admin/companies"),
 
+  listAdminPlans: () =>
+    request<AdminPlanDTO[]>("/api/admin/plans"),
+
   createAdminCompany: (payload: AdminCompanyCreateDTO) =>
     request<AdminCompanyDTO>("/api/admin/companies", {
       method: "POST",
@@ -265,9 +281,6 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
-  deleteJob: (id: number) =>
-    request<void>(`/api/jobs/${id}`, { method: "DELETE" }),
-
   listCandidates: (jobId: number) =>
     request<CandidateDTO[]>(`/api/jobs/${jobId}/candidates`),
   uploadCandidate: (jobId: number, file: File) => {

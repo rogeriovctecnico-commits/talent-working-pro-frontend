@@ -35,14 +35,14 @@ interface JobListProps {
   jobs: Job[];
   onCreateJob: (jobData: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>) => void;
   onUpdateJob: (id: string, jobData: Partial<Job>) => void;
-  onDeleteJob: (id: string) => void;
+  onCloseJob: (id: string) => void;
 }
 
 export const JobList: React.FC<JobListProps> = ({
   jobs,
   onCreateJob,
   onUpdateJob,
-  onDeleteJob,
+  onCloseJob,
 }) => {
   const [formOpen, setFormOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
@@ -152,8 +152,8 @@ export const JobList: React.FC<JobListProps> = ({
 
   const confirmDelete = () => {
     if (jobToDelete) {
-      console.log('Excluindo vaga:', jobToDelete.id); // Debug
-      onDeleteJob(jobToDelete.id);
+      console.log('Encerrando vaga:', jobToDelete.id);
+      onCloseJob(jobToDelete.id);
       setJobToDelete(null);
       setDeleteDialogOpen(false);
     }
@@ -703,7 +703,7 @@ export const JobList: React.FC<JobListProps> = ({
         </Grid>
       )}
 
-      {/* Dialog de confirmação de exclusão */}
+      {/* Dialog de confirmação de encerramento */}
       <Dialog
         open={deleteDialogOpen}
         onClose={cancelDelete}
@@ -711,14 +711,14 @@ export const JobList: React.FC<JobListProps> = ({
         fullWidth
       >
         <DialogTitle sx={{ color: '#000000' }}>
-          Confirmar Exclusão
+          Encerrar vaga
         </DialogTitle>
         <DialogContent>
           <Alert severity="warning" sx={{ mb: 2 }}>
-            Esta ação não pode ser desfeita!
+            A vaga será encerrada, mas seus dados e históricos serão preservados.
           </Alert>
           <Typography sx={{ color: '#000000' }}>
-            Tem certeza que deseja excluir a vaga <strong>"{jobToDelete?.title}"</strong>?
+            Confirma o encerramento da vaga <strong>"{jobToDelete?.title}"</strong>? Ela poderá ser reativada posteriormente.
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -731,7 +731,7 @@ export const JobList: React.FC<JobListProps> = ({
             variant="contained"
             startIcon={<DeleteIcon />}
           >
-            Excluir
+            Encerrar vaga
           </Button>
         </DialogActions>
       </Dialog>

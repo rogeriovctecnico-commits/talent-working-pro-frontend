@@ -147,11 +147,14 @@ export const useJobs = (enabled: boolean = false) => {
       .catch((err) => console.error('Falha ao atualizar vaga:', err));
   }, []);
 
-  const deleteJob = useCallback((id: string) => {
+  const closeJob = useCallback((id: string) => {
     api
-      .deleteJob(Number(id))
-      .then(() => setJobs((prev) => prev.filter((j) => j.id !== id)))
-      .catch((err) => console.error('Falha ao excluir vaga:', err));
+      .updateJob(Number(id), { status: 'closed' })
+      .then((dto) => {
+        const updated = dtoToJob(dto);
+        setJobs((prev) => prev.map((job) => (job.id === id ? updated : job)));
+      })
+      .catch((err) => console.error('Falha ao encerrar vaga:', err));
   }, []);
 
   const regenerateQuestions = useCallback((jobId: string) => {
@@ -189,7 +192,7 @@ export const useJobs = (enabled: boolean = false) => {
     jobs,
     createJob,
     updateJob,
-    deleteJob,
+    closeJob,
     getJobById,
     regenerateQuestions,
   };

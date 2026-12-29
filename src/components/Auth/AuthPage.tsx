@@ -11,10 +11,18 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import { api } from "../../services/api";
 
-export const AuthPage: React.FC = () => {
+interface AuthPageProps {
+  initialMode?: "login" | "register";
+  onBack?: () => void;
+}
+
+export const AuthPage: React.FC<AuthPageProps> = ({
+  initialMode = "login",
+  onBack,
+}) => {
   const { login } = useAuth();
 
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -88,6 +96,15 @@ export const AuthPage: React.FC = () => {
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 4, md: 8 } }}>
       <Paper elevation={4} sx={{ p: { xs: 3, md: 5 }, borderRadius: 3 }}>
+        {onBack && (
+          <Button
+            onClick={onBack}
+            sx={{ mb: 2 }}
+          >
+            Voltar à apresentação
+          </Button>
+        )}
+
         <Box textAlign="center" mb={4}>
           <Typography variant="h4" fontWeight={700} color="primary">
             Talent Working Pro

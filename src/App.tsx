@@ -10,6 +10,7 @@ import { useAuth } from './contexts/AuthContext';
 import { AuthPage } from './components/Auth/AuthPage';
 import { PlatformAdmin } from './components/Admin/PlatformAdmin';
 import { Dashboard } from './components/Dashboard/Dashboard';
+import { LandingPage } from './components/Landing/LandingPage';
 
 // Tema com cores muito legíveis
 const lightTheme = createTheme({
@@ -136,12 +137,13 @@ function App() {
   const [darkMode, setDarkMode] = useState(false);
   const [platformAdminView, setPlatformAdminView] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<'login' | 'register' | null>(null);
 
   const {
     jobs,
     createJob,
     updateJob,
-    deleteJob,
+    closeJob,
   } = useJobs(canManageJobs);
 
   const handleDarkModeToggle = () => {
@@ -156,7 +158,7 @@ function App() {
             jobs={jobs}
             onCreateJob={createJob}
             onUpdateJob={updateJob}
-            onDeleteJob={deleteJob}
+            onCloseJob={closeJob}
           />
         );
       
@@ -185,7 +187,17 @@ function App() {
       <ThemeProvider theme={lightTheme}>
         <CssBaseline />
         <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
-          <AuthPage />
+          {authMode ? (
+            <AuthPage
+              initialMode={authMode}
+              onBack={() => setAuthMode(null)}
+            />
+          ) : (
+            <LandingPage
+              onLogin={() => setAuthMode('login')}
+              onRegister={() => setAuthMode('register')}
+            />
+          )}
         </Box>
       </ThemeProvider>
     );

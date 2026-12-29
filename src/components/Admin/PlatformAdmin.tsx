@@ -14,6 +14,7 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  MenuItem,
   TextField,
   Paper,
   Snackbar,
@@ -42,7 +43,7 @@ import {
   Business as BusinessIcon,
   AddBusiness as AddBusinessIcon,
 } from '@mui/icons-material';
-import { api, AdminCompanyDTO, AdminCompanyCreateDTO } from '../../services/api';
+import { api, AdminCompanyDTO, AdminCompanyCreateDTO, AdminPlanDTO } from '../../services/api';
 
 interface PlatformAdminProps {
   darkMode: boolean;
@@ -65,12 +66,15 @@ export const PlatformAdmin: React.FC<PlatformAdminProps> = ({
 }) => {
   const theme = useTheme();
   const [companies, setCompanies] = useState<AdminCompanyDTO[]>([]);
+  const [plans, setPlans] = useState<AdminPlanDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingPlans, setLoadingPlans] = useState(true);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [creatingCompany, setCreatingCompany] = useState(false);
   const [companyForm, setCompanyForm] = useState<AdminCompanyCreateDTO>({
     companyName: '',
+    planId: 0,
     cnpj: '',
     phone: '',
     website: '',
@@ -105,9 +109,29 @@ export const PlatformAdmin: React.FC<PlatformAdminProps> = ({
     }
   }, []);
 
+  const loadAdminPlans = useCallback(async () => {
+    setLoadingPlans(true);
+    try {
+      const data = await api.listAdminPlans();
+      setPlans(data);
+    } catch (error) {
+      setNotification({
+        open: true,
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível carregar os planos comerciais.',
+        severity: 'error',
+      });
+    } finally {
+      setLoadingPlans(false);
+    }
+  }, []);
+
   useEffect(() => {
     void loadCompanies();
-  }, [loadCompanies]);
+    void loadAdminPlans();
+  }, [loadCompanies, loadAdminPlans]);
 
   const showNotification = (
     message: string,
@@ -153,6 +177,7 @@ export const PlatformAdmin: React.FC<PlatformAdminProps> = ({
   const handleCreateCompany = async () => {
     if (
       !companyForm.companyName.trim() ||
+      !companyForm.planId ||
       !companyForm.adminFullName.trim() ||
       !companyForm.adminEmail.trim() ||
       companyForm.adminPassword.length < 8
@@ -180,6 +205,7 @@ export const PlatformAdmin: React.FC<PlatformAdminProps> = ({
       setCreateDialogOpen(false);
       setCompanyForm({
         companyName: '',
+        planId: 0,
         cnpj: '',
         phone: '',
         website: '',
@@ -422,7 +448,18 @@ export const PlatformAdmin: React.FC<PlatformAdminProps> = ({
               <Button
                 variant="contained"
                 startIcon={<AddBusinessIcon />}
-                onClick={() => setCreateDialogOpen(true)}
+                onClick={() => {
+                  if (loadingPlans) return;
+                  if (plans.length === 0) {
+                    showNotification(
+                      'Cadastre ou ative um plano comercial antes de criar uma empresa.',
+                      'error'
+                    );
+                    return;
+                  }
+                  setCreateDialogOpen(true);
+                }}
+                disabled={loadingPlans || plans.length === 0}
               >
                 Cadastrar empresa
               </Button>
@@ -648,6 +685,43 @@ export const PlatformAdmin: React.FC<PlatformAdminProps> = ({
               placeholder="https://www.empresa.com.br"
               inputProps={{ maxLength: 255 }}
             />
+
+            <TextField
+              select
+              required
+              fullWidth
+              label="Plano comercial"
+              value={companyForm.planId || ''}
+              onChange={(event) =>
+                setCompanyForm((current) => ({
+                  ...current,
+                  planId: Number(event.target.value),
+                }))
+              }
+              disabled={loadingPlans || plans.length === 0}
+              helperText={
+                loadingPlans
+                  ? 'Carregando planos...'
+                  : plans.length === 0
+                    ? 'Nenhum plano ativo disponível.'
+                    : 'O plano será associado à empresa no cadastro.'
+              }
+            >
+              {plans.map((plan) => {
+                const price =
+                  plan.promotional_price_cents ?? plan.monthly_price_cents;
+                const formattedPrice = new Intl.NumberFormat('pt-BR', {
+                  style: 'currency',
+                  currency: plan.currency,
+                }).format(price / 100);
+
+                return (
+                  <MenuItem key={plan.id} value={plan.id}>
+                    {`${plan.name} — ${formattedPrice}/mês — ${plan.max_jobs} vagas — ${plan.max_recruiters} recrutadores`}
+                  </MenuItem>
+                );
+              })}
+            </TextField>
 
             <Box sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 2 }}>
               <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 2 }}>
