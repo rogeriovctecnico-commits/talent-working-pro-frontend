@@ -174,6 +174,32 @@ export const PlatformAdmin: React.FC<PlatformAdminProps> = ({
     }
   };
 
+  const handleApproveCompany = async (company: AdminCompanyDTO) => {
+    setUpdatingId(company.id);
+
+    try {
+      const updated = await api.approveAdminCompany(company.id);
+
+      setCompanies((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item))
+      );
+
+      showNotification(
+        `Empresa ${company.name} aprovada com sucesso.`,
+        'success'
+      );
+    } catch (error) {
+      showNotification(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível aprovar a empresa.',
+        'error'
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   const handleCreateCompany = async () => {
     if (
       !companyForm.companyName.trim() ||
@@ -557,42 +583,71 @@ export const PlatformAdmin: React.FC<PlatformAdminProps> = ({
                         />
                       </TableCell>
                       <TableCell>
-                        <Chip
-                          size="small"
-                          icon={company.is_active ? <ActiveIcon /> : <InactiveIcon />}
-                          label={company.is_active ? 'Ativa' : 'Inativa'}
-                          color={company.is_active ? 'success' : 'error'}
-                          variant="outlined"
-                        />
+                        <Stack spacing={0.75} alignItems="flex-start">
+                          <Chip
+                            size="small"
+                            icon={company.is_active ? <ActiveIcon /> : <InactiveIcon />}
+                            label={company.is_active ? 'Ativa' : 'Inativa'}
+                            color={company.is_active ? 'success' : 'error'}
+                            variant="outlined"
+                          />
+                          <Chip
+                            size="small"
+                            icon={<ActiveIcon />}
+                            label={company.is_approved ? 'Aprovada' : 'Pendente'}
+                            color={company.is_approved ? 'success' : 'warning'}
+                            variant="outlined"
+                          />
+                        </Stack>
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {formatDate(company.created_at)}
                       </TableCell>
-                      <TableCell align="right" sx={{ minWidth: 150 }}>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color={company.is_active ? 'error' : 'success'}
-                          startIcon={
-                            updatingId === company.id ? (
-                              <CircularProgress size={15} />
-                            ) : (
-                              <PowerIcon />
-                            )
-                          }
-                          disabled={updatingId !== null}
-                          onClick={() => setSelectedCompany(company)}
-                          sx={{
-                            color: `${company.is_active ? theme.palette.error.main : theme.palette.success.main} !important`,
-                            borderColor: `${company.is_active ? theme.palette.error.main : theme.palette.success.main} !important`,
-                            '&:hover': {
-                              borderColor: `${company.is_active ? theme.palette.error.dark : theme.palette.success.dark} !important`,
-                              backgroundColor: `${company.is_active ? theme.palette.error.main : theme.palette.success.main}14 !important`,
-                            },
-                          }}
-                        >
-                          {company.is_active ? 'Desativar' : 'Ativar'}
-                        </Button>
+                      <TableCell align="right" sx={{ minWidth: 180 }}>
+                        <Stack spacing={1} alignItems="flex-end">
+                          {!company.is_approved && (
+                            <Button
+                              size="small"
+                              variant="contained"
+                              color="success"
+                              startIcon={
+                                updatingId === company.id ? (
+                                  <CircularProgress size={15} color="inherit" />
+                                ) : (
+                                  <ActiveIcon />
+                                )
+                              }
+                              disabled={updatingId !== null}
+                              onClick={() => void handleApproveCompany(company)}
+                            >
+                              Aprovar
+                            </Button>
+                          )}
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color={company.is_active ? 'error' : 'success'}
+                            startIcon={
+                              updatingId === company.id ? (
+                                <CircularProgress size={15} />
+                              ) : (
+                                <PowerIcon />
+                              )
+                            }
+                            disabled={updatingId !== null}
+                            onClick={() => setSelectedCompany(company)}
+                            sx={{
+                              color: `${company.is_active ? theme.palette.error.main : theme.palette.success.main} !important`,
+                              borderColor: `${company.is_active ? theme.palette.error.main : theme.palette.success.main} !important`,
+                              '&:hover': {
+                                borderColor: `${company.is_active ? theme.palette.error.dark : theme.palette.success.dark} !important`,
+                                backgroundColor: `${company.is_active ? theme.palette.error.main : theme.palette.success.main}14 !important`,
+                              },
+                            }}
+                          >
+                            {company.is_active ? 'Desativar' : 'Ativar'}
+                          </Button>
+                        </Stack>
                       </TableCell>
                     </TableRow>
                   ))}

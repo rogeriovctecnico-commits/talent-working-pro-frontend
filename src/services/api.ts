@@ -90,6 +90,7 @@ export interface AdminCompanyDTO {
   name: string;
   slug: string;
   is_active: boolean;
+  is_approved: boolean;
   created_at: string;
   user_count: number;
   job_count: number;
@@ -251,6 +252,11 @@ export const api = {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_active: isActive }),
+    }),
+
+  approveAdminCompany: (companyId: number) =>
+    request<AdminCompanyDTO>(`/api/admin/companies/${companyId}/approve`, {
+      method: "POST",
     }),
 
   login: (email: string, password: string) =>
