@@ -41,6 +41,48 @@ export interface JobDTO {
   updatedAt: string;
 }
 
+export interface PublicJobDTO {
+  id: number;
+  title: string;
+  department: string;
+  level: string;
+  description: string;
+  requiredSkills: SkillDTO[];
+  desiredSkills: SkillDTO[];
+  createdAt: string;
+  companyName: string;
+}
+
+export type ApplicationStatus =
+  | "received"
+  | "in_review"
+  | "shortlisted"
+  | "interview"
+  | "approved"
+  | "rejected";
+
+export interface ApplicationCandidateDTO {
+  id: number;
+  jobId: number;
+  jobTitle: string;
+  companyName: string;
+  status: ApplicationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApplicationCompanyDTO {
+  id: number;
+  jobId: number;
+  jobTitle: string;
+  candidateName: string;
+  candidateEmail: string;
+  candidatePhone?: string | null;
+  status: ApplicationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface JobCreateDTO {
   title: string;
   department: string;
@@ -180,6 +222,14 @@ export interface CandidateRegisterDTO {
   state?: string;
 }
 
+export interface CandidateProfileDTO {
+  fullName: string;
+  phone?: string | null;
+  city?: string | null;
+  state?: string | null;
+}
+
+
 const AUTH_USER_KEY = "talent_auth_user";
 
 export const authStorage = {
@@ -273,6 +323,19 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  getCandidateProfile: () =>
+    request<CandidateProfileDTO>("/api/candidate/profile"),
+
+  updateCandidateProfile: (payload: CandidateProfileDTO) =>
+    request<CandidateProfileDTO>("/api/candidate/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  listAvailableJobs: () =>
+    request<PublicJobDTO[]>("/api/jobs/available"),
+
   listJobs: () => request<JobDTO[]>("/api/jobs"),
   getJob: (id: number) => request<JobDTO>(`/api/jobs/${id}`),
   createJob: (payload: JobCreateDTO) =>
@@ -321,4 +384,27 @@ export const api = {
     request<void>(`/api/jobs/${jobId}/candidates/${candidateId}`, {
       method: "DELETE",
     }),
+  createApplication: (jobId: number) =>
+    request<ApplicationCandidateDTO>("/api/applications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jobId }),
+    }),
+
+  listMyApplications: () =>
+    request<ApplicationCandidateDTO[]>("/api/applications/me"),
+
+  listCompanyApplications: () =>
+    request<ApplicationCompanyDTO[]>("/api/company/applications"),
+
+  updateApplicationStatus: (applicationId: number, status: ApplicationStatus) =>
+    request<ApplicationCompanyDTO>(
+      `/api/company/applications/${applicationId}/status`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      }
+    ),
+
 };

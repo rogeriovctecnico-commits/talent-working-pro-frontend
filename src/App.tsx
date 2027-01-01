@@ -11,6 +11,7 @@ import { AuthPage } from './components/Auth/AuthPage';
 import { PlatformAdmin } from './components/Admin/PlatformAdmin';
 import { Dashboard } from './components/Dashboard/Dashboard';
 import { LandingPage } from './components/Landing/LandingPage';
+import { CandidateDashboard } from './components/Candidate/CandidateDashboard';
 
 // Tema com cores muito legíveis
 const lightTheme = createTheme({
@@ -221,23 +222,7 @@ function App() {
     return (
       <ThemeProvider theme={lightTheme}>
         <CssBaseline />
-        <Container maxWidth="md" sx={{ py: 8 }}>
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h4" fontWeight={700} gutterBottom>
-              Área do Candidato
-            </Typography>
-            <Typography color="text.secondary" sx={{ mb: 2 }}>
-              Bem-vindo(a), {user.email}.
-            </Typography>
-            <Typography color="text.secondary" sx={{ mb: 4 }}>
-              Sua área de consulta de vagas e acompanhamento de candidaturas
-              será disponibilizada nesta seção.
-            </Typography>
-            <Button variant="contained" onClick={logout}>
-              Sair
-            </Button>
-          </Box>
-        </Container>
+        <CandidateDashboard email={user.email} onLogout={logout} />
       </ThemeProvider>
     );
   }

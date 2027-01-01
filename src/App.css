@@ -194,3 +194,27 @@
     max-width: none;
   }
 }
+
+
+/* Cabeçalho da área do candidato */
+.candidate-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.candidate-logout-button {
+  flex: 0 0 auto;
+  min-width: 100px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .candidate-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
