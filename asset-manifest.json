@@ -1,15 +1,15 @@
 {
   "files": {
     "main.css": "/talent-working-pro-frontend/static/css/main.e6c13ad2.css",
-    "main.js": "/talent-working-pro-frontend/static/js/main.a3552d22.js",
+    "main.js": "/talent-working-pro-frontend/static/js/main.cf0304f2.js",
     "static/js/453.249d1573.chunk.js": "/talent-working-pro-frontend/static/js/453.249d1573.chunk.js",
     "index.html": "/talent-working-pro-frontend/index.html",
     "main.e6c13ad2.css.map": "/talent-working-pro-frontend/static/css/main.e6c13ad2.css.map",
-    "main.a3552d22.js.map": "/talent-working-pro-frontend/static/js/main.a3552d22.js.map",
+    "main.cf0304f2.js.map": "/talent-working-pro-frontend/static/js/main.cf0304f2.js.map",
     "453.249d1573.chunk.js.map": "/talent-working-pro-frontend/static/js/453.249d1573.chunk.js.map"
   },
   "entrypoints": [
     "static/css/main.e6c13ad2.css",
-    "static/js/main.a3552d22.js"
+    "static/js/main.cf0304f2.js"
   ]
 }
