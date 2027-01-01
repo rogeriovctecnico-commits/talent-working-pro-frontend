@@ -12,6 +12,7 @@ import { PlatformAdmin } from './components/Admin/PlatformAdmin';
 import { Dashboard } from './components/Dashboard/Dashboard';
 import { LandingPage } from './components/Landing/LandingPage';
 import { CandidateDashboard } from './components/Candidate/CandidateDashboard';
+import { Applications } from './components/Applications/Applications';
 
 // Tema com cores muito legíveis
 const lightTheme = createTheme({
@@ -134,7 +135,7 @@ function App() {
   const canManageJobs =
     user?.role === 'company_admin' || user?.role === 'recruiter';
 
-  const [currentView, setCurrentView] = useState<'jobs' | 'analysis' | 'dashboard'>('jobs');
+  const [currentView, setCurrentView] = useState<'jobs' | 'analysis' | 'dashboard' | 'applications'>('jobs');
   const [darkMode, setDarkMode] = useState(false);
   const [platformAdminView, setPlatformAdminView] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
@@ -177,6 +178,9 @@ function App() {
 
       case 'dashboard':
         return <Dashboard />;
+
+      case 'applications':
+        return canManageJobs ? <Applications /> : null;
       
       default:
         return null;
@@ -239,6 +243,7 @@ function App() {
           onLogout={logout}
           isPlatformAdmin={user.is_platform_admin}
           onOpenPlatformAdmin={() => setPlatformAdminView(true)}
+          canManageApplications={canManageJobs}
         />
         
         <Container maxWidth="xl" sx={{ py: 3 }}>

@@ -15,6 +15,7 @@ import {
   Work as WorkIcon,
   Analytics as AnalyticsIcon,
   Dashboard as DashboardIcon,
+  AssignmentOutlined as ApplicationsIcon,
   Person as PersonIcon,
   Settings as SettingsIcon,
   Logout as LogoutIcon,
@@ -23,13 +24,14 @@ import {
 } from '@mui/icons-material';
 
 interface NavigationProps {
-  currentView: 'jobs' | 'analysis' | 'dashboard';
-  onViewChange: (view: 'jobs' | 'analysis' | 'dashboard') => void;
+  currentView: 'jobs' | 'analysis' | 'dashboard' | 'applications';
+  onViewChange: (view: 'jobs' | 'analysis' | 'dashboard' | 'applications') => void;
   darkMode: boolean;
   onDarkModeToggle: () => void;
   onLogout: () => void;
   isPlatformAdmin?: boolean;
   onOpenPlatformAdmin?: () => void;
+  canManageApplications?: boolean;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
@@ -40,6 +42,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   onLogout,
   isPlatformAdmin = false,
   onOpenPlatformAdmin,
+  canManageApplications = false,
 }) => {
   const [profileMenuAnchor, setProfileMenuAnchor] = useState<null | HTMLElement>(null);
 
@@ -67,7 +70,16 @@ export const Navigation: React.FC<NavigationProps> = ({
       label: 'Dashboard',
       icon: <DashboardIcon />,
     },
+    {
+      key: 'applications' as const,
+      label: 'Gestão de Candidaturas',
+      icon: <ApplicationsIcon />,
+    },
   ];
+
+  const visibleNavigationItems = navigationItems.filter(
+    (item) => item.key !== 'applications' || canManageApplications
+  );
 
   return (
     <AppBar position="static" elevation={0} sx={{ bgcolor: 'primary.main' }}>
@@ -82,7 +94,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 
         {/* Navegação */}
         <Box sx={{ flexGrow: 1, display: 'flex', gap: 1 }}>
-          {navigationItems.map((item) => (
+          {visibleNavigationItems.map((item) => (
             <Button
               key={item.key}
               color="inherit"
